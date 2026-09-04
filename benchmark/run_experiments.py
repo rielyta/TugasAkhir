@@ -1,8 +1,9 @@
 """
 Orkestrasi eksperimen: bandingkan skema usulan (FAHE2 aditif + TRC translasi +
 ElGamal multiplikatif) dengan skema baseline (Paillier aditif + ElGamal
-multiplikatif terpisah). Kunci dibangkitkan SEKALI di awal, bukan tiap
-repetisi -- sesuai desain arsitektur (TRC generate kunci sekali di Tahap 1).
+multiplikatif terpisah). Kunci dibangkitkan SEKALI di awal. Mengukur seluruh
+6 metrik evaluasi: processing time, throughput, ciphertext expansion, MSE,
+Shannon entropy, dan resource usage (RAM/CPU).
 """
 import random
 import statistics
@@ -34,11 +35,13 @@ def run_baseline_scenario(paillier_pub, paillier_priv, elgamal_pub, elgamal_priv
     (ce2, t) = timed(elgamal.encrypt, value_b, elgamal_pub); timings["enc_multiplikatif"] += t
     (c_div, t) = timed(elgamal.homomorphic_divide, ce1, ce2, elgamal_pub); timings["agregasi_multiplikatif"] = t
     (div_result, t) = timed(elgamal.decrypt, c_div, elgamal_priv, elgamal_pub); timings["dec_multiplikatif"] = t
-
     timings["trc_translasi"] = 0.0
 
-    ciphertext_bytes = len(c_sum.ciphertext().to_bytes((c_sum.ciphertext().bit_length() + 7) // 8, "big"))
-    return timings, sum_result, ciphertext_bytes
+    c_sum_int = c_sum.ciphertext()
+    ciphertext_bytes_raw = c_sum_int.to_bytes((c_sum_int.bit_length() + 7) // 8, "big")
+    entropy = metrics.shannon_entropy(ciphertext_bytes_raw)
+
+    return timings, sum_result, len(ciphertext_bytes_raw), entropy
 
 
 def run_proposed_scenario(fahe2_key, elgamal_pub, elgamal_priv, value_a, value_b):
@@ -59,11 +62,13 @@ def run_proposed_scenario(fahe2_key, elgamal_pub, elgamal_priv, value_a, value_b
     timings["dec_aditif"] = 0.0
     timings["enc_multiplikatif"] = 0.0
 
-    ciphertext_bytes = len(c_sum.to_bytes((c_sum.bit_length() + 7) // 8, "big"))
-    return timings, avg_result, ciphertext_bytes
+    ciphertext_bytes_raw = c_sum.to_bytes((c_sum.bit_length() + 7) // 8, "big")
+    entropy = metrics.shannon_entropy(ciphertext_bytes_raw)
+
+    return timings, avg_result, len(ciphertext_bytes_raw), entropy
 
 
-def summarize(all_timings, plaintext_bytes, ciphertext_bytes_list, mse_values):
+def summarize(all_timings, plaintext_bytes, ciphertext_bytes_list, mse_values, entropy_values, resource_info):
     stages = all_timings[0].keys()
     summary = {}
     for stage in stages:
@@ -77,13 +82,14 @@ def summarize(all_timings, plaintext_bytes, ciphertext_bytes_list, mse_values):
         "mean_ms": statistics.mean(total_times),
         "stdev_ms": statistics.stdev(total_times) if len(total_times) > 1 else 0.0,
     }
-    summary["_throughput_ops_per_sec"] = metrics.throughput_ops_per_sec(
-        len(all_timings), sum(total_times) / 1000
-    )
+    summary["_throughput_ops_per_sec"] = metrics.throughput_ops_per_sec(len(all_timings), sum(total_times) / 1000)
     summary["_ciphertext_expansion_ratio"] = metrics.ciphertext_expansion_ratio(
         plaintext_bytes, statistics.mean(ciphertext_bytes_list)
     )
     summary["_mse"] = statistics.mean(mse_values)
+    summary["_entropy_mean"] = statistics.mean(entropy_values)
+    summary["_entropy_min"] = min(entropy_values)
+    summary["_resource"] = resource_info
     return summary
 
 
@@ -94,39 +100,47 @@ def main():
     elgamal_pub, elgamal_priv = elgamal.keygen(bits=3072)
     print("Selesai.\n")
 
-    baseline_timings, baseline_ciphertexts, baseline_mse = [], [], []
-    proposed_timings, proposed_ciphertexts, proposed_mse = [], [], []
-
+    proc, mem_before = metrics.start_resource_monitor()
+    baseline_timings, baseline_ciphertexts, baseline_mse, baseline_entropy = [], [], [], []
     for i in range(REPETITIONS):
         raw_a = random.uniform(80, 180)
         raw_b = random.uniform(80, 180)
         value_a = quantization.quantize(raw_a, SIGMA)
         value_b = quantization.quantize(raw_b, SIGMA)
         expected_sum = quantization.dequantize(value_a, SIGMA) + quantization.dequantize(value_b, SIGMA)
-        expected_avg = expected_sum / 2
 
-        # Baseline: hasil masih berupa JUMLAH (belum dinormalisasi jadi rata-rata)
-        t, result, csize = run_baseline_scenario(paillier_pub, paillier_priv, elgamal_pub, elgamal_priv, value_a, value_b)
-        baseline_timings.append(t)
-        baseline_ciphertexts.append(csize)
+        t, result, csize, ent = run_baseline_scenario(paillier_pub, paillier_priv, elgamal_pub, elgamal_priv, value_a, value_b)
+        baseline_timings.append(t); baseline_ciphertexts.append(csize); baseline_entropy.append(ent)
         decoded_sum = quantization.dequantize(result, SIGMA)
         baseline_mse.append((decoded_sum - expected_sum) ** 2)
 
-        # Usulan: hasil sudah berupa RATA-RATA (sudah melalui normalisasi Tahap 5)
-        t, result, csize = run_proposed_scenario(fahe2_key, elgamal_pub, elgamal_priv, value_a, value_b)
-        proposed_timings.append(t)
-        proposed_ciphertexts.append(csize)
+        if (i + 1) % 20 == 0:
+            print(f"  [baseline] {i+1}/{REPETITIONS} repetisi selesai...")
+    baseline_resource = metrics.stop_resource_monitor(proc, mem_before)
+
+    proc, mem_before = metrics.start_resource_monitor()
+    proposed_timings, proposed_ciphertexts, proposed_mse, proposed_entropy = [], [], [], []
+    for i in range(REPETITIONS):
+        raw_a = random.uniform(80, 180)
+        raw_b = random.uniform(80, 180)
+        value_a = quantization.quantize(raw_a, SIGMA)
+        value_b = quantization.quantize(raw_b, SIGMA)
+        expected_avg = (quantization.dequantize(value_a, SIGMA) + quantization.dequantize(value_b, SIGMA)) / 2
+
+        t, result, csize, ent = run_proposed_scenario(fahe2_key, elgamal_pub, elgamal_priv, value_a, value_b)
+        proposed_timings.append(t); proposed_ciphertexts.append(csize); proposed_entropy.append(ent)
         decoded_avg = quantization.dequantize(result, SIGMA)
         proposed_mse.append((decoded_avg - expected_avg) ** 2)
 
         if (i + 1) % 20 == 0:
-            print(f"  {i+1}/{REPETITIONS} repetisi selesai...")
+            print(f"  [usulan] {i+1}/{REPETITIONS} repetisi selesai...")
+    proposed_resource = metrics.stop_resource_monitor(proc, mem_before)
 
     plaintext_bytes = 8
-    baseline_summary = summarize(baseline_timings, plaintext_bytes, baseline_ciphertexts, baseline_mse)
-    proposed_summary = summarize(proposed_timings, plaintext_bytes, proposed_ciphertexts, proposed_mse)
+    baseline_summary = summarize(baseline_timings, plaintext_bytes, baseline_ciphertexts, baseline_mse, baseline_entropy, baseline_resource)
+    proposed_summary = summarize(proposed_timings, plaintext_bytes, proposed_ciphertexts, proposed_mse, proposed_entropy, proposed_resource)
 
-    print(f"\n{'='*70}\nHASIL RINGKASAN ({REPETITIONS}x repetisi) -- DENGAN TRC\n{'='*70}")
+    print(f"\n{'='*70}\nHASIL RINGKASAN ({REPETITIONS}x repetisi)\n{'='*70}")
     print(f"\n{'Tahap':<28}{'Baseline (Paillier) ms':<26}{'Usulan (FAHE2+TRC) ms':<20}")
     for stage in baseline_summary:
         if stage.startswith("_"):
@@ -137,13 +151,21 @@ def main():
     speedup = baseline_summary['_total_processing_time']['mean_ms'] / proposed_summary['_total_processing_time']['mean_ms']
     print(f"\nTotal waktu proses: baseline {baseline_summary['_total_processing_time']['mean_ms']:.4f} ms, "
           f"usulan {proposed_summary['_total_processing_time']['mean_ms']:.4f} ms ({speedup:.2f}x)")
-    print(f"Biaya TRC (translasi kunci) saja: {proposed_summary['trc_translasi']['mean_ms']:.4f} ms "
+    print(f"Biaya TRC: {proposed_summary['trc_translasi']['mean_ms']:.4f} ms "
           f"({proposed_summary['trc_translasi']['mean_ms']/proposed_summary['_total_processing_time']['mean_ms']*100:.1f}% dari total usulan)")
     print(f"Throughput: baseline {baseline_summary['_throughput_ops_per_sec']:.2f} ops/s, "
           f"usulan {proposed_summary['_throughput_ops_per_sec']:.2f} ops/s")
     print(f"Ciphertext expansion: baseline {baseline_summary['_ciphertext_expansion_ratio']:.2f}x, "
           f"usulan {proposed_summary['_ciphertext_expansion_ratio']:.2f}x")
     print(f"MSE: baseline {baseline_summary['_mse']:.6f}, usulan {proposed_summary['_mse']:.6f}")
+    print(f"Shannon entropy (rata-rata): baseline {baseline_summary['_entropy_mean']:.4f}/8, "
+          f"usulan {proposed_summary['_entropy_mean']:.4f}/8")
+    print(f"Shannon entropy (minimum): baseline {baseline_summary['_entropy_min']:.4f}/8, "
+          f"usulan {proposed_summary['_entropy_min']:.4f}/8")
+    print(f"CPU usage: baseline {baseline_summary['_resource']['cpu_percent']:.2f}%, "
+          f"usulan {proposed_summary['_resource']['cpu_percent']:.2f}%")
+    print(f"RAM delta: baseline {baseline_summary['_resource']['ram_delta_mb']:.2f} MB, "
+          f"usulan {proposed_summary['_resource']['ram_delta_mb']:.2f} MB")
 
 
 if __name__ == "__main__":

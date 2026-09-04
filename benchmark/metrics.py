@@ -3,6 +3,8 @@ Enam metrik evaluasi (lihat docs/architecture.md).
 """
 import math
 from collections import Counter
+import psutil
+import os
 
 
 def processing_time_ms(start_ns: int, end_ns: int) -> float:
@@ -50,3 +52,21 @@ def mean_squared_error(original_values: list, decrypted_values: list) -> float:
     n = len(original_values)
     total = sum((o - d) ** 2 for o, d in zip(original_values, decrypted_values))
     return total / n
+
+def start_resource_monitor():
+    """Panggil SEBELUM blok kode yang mau diukur (mis. sebelum loop 100 repetisi)."""
+    process = psutil.Process(os.getpid())
+    process.cpu_percent(interval=None)  # panggilan 'pemanasan', hasil pertama tidak akurat
+    mem_before_mb = process.memory_info().rss / (1024 * 1024)
+    return process, mem_before_mb
+
+
+def stop_resource_monitor(process, mem_before_mb):
+    """Panggil SETELAH blok kode selesai. Kembalikan dict CPU% dan delta RAM (MB)."""
+    cpu_percent = process.cpu_percent(interval=None)
+    mem_after_mb = process.memory_info().rss / (1024 * 1024)
+    return {
+        "cpu_percent": cpu_percent,
+        "ram_delta_mb": mem_after_mb - mem_before_mb,
+        "ram_peak_mb": mem_after_mb,
+    }
