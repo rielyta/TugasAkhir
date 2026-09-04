@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+dataset/raw/*.csv
+dataset/processed/*.csv
+benchmark/results/*.json
+benchmark/results/*.csv
+.venv/
+venv/

@@ -1,0 +1,24 @@
+# Orkestrasi lokal: IS, TRC, Researcher.
+# Cloud Server TIDAK didefinisikan di sini — lihat docker-compose.cloud.yml
+# untuk override yang menunjuk ke instance cloud publik.
+
+services:
+  information-source:
+    build: ./services/information_source
+    env_file: .env
+    networks: [clinic-to-cloud]
+
+  trc:
+    build: ./services/trc
+    env_file: .env
+    networks: [cloud-to-trc]
+
+  researcher:
+    build: ./services/researcher
+    env_file: .env
+    networks: [trc-to-researcher]
+
+networks:
+  clinic-to-cloud:
+  cloud-to-trc:
+  trc-to-researcher:
