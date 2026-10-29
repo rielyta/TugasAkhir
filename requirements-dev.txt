@@ -3,3 +3,8 @@ pandas
 numpy
 scipy
 pycryptodome
+sympy
+phe
+gmpy2
+psutil
+matplotlib

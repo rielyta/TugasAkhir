@@ -1,10 +1,15 @@
 """
-Enam metrik evaluasi (lihat docs/architecture.md).
+Metrik evaluasi yang diukur langsung saat pengujian (lihat docs/architecture.md):
+processing time, throughput, ciphertext expansion, resource usage,
+Shannon entropy beserta histogram, dan MSE. Metrik ketujuh, kompleksitas
+algoritma (Big Theta), dianalisis secara teoretis di docs/.
 """
 import math
 from collections import Counter
-import psutil
 import os
+import time
+
+import psutil
 
 
 def processing_time_ms(start_ns: int, end_ns: int) -> float:
@@ -52,6 +57,42 @@ def mean_squared_error(original_values: list, decrypted_values: list) -> float:
     n = len(original_values)
     total = sum((o - d) ** 2 for o, d in zip(original_values, decrypted_values))
     return total / n
+
+
+def byte_histogram(data: bytes) -> list[int]:
+    """Frekuensi setiap nilai byte 0..255 (untuk histogram sebaran ciphertext)."""
+    freq = Counter(data)
+    return [freq.get(b, 0) for b in range(256)]
+
+
+def int_to_bytes(c: int) -> bytes:
+    return c.to_bytes((c.bit_length() + 7) // 8 or 1, "big")
+
+
+class ResourceMonitor:
+    """
+    Penggunaan sumber daya proses Python selama satu blok kode (pustaka psutil).
+    cpu_percent = waktu CPU proses / waktu nyata x 100 (bisa > 100 jika multi-core).
+    """
+    def __enter__(self):
+        self.proc = psutil.Process(os.getpid())
+        self.rss_before = self.proc.memory_info().rss
+        self.cpu_before = self.proc.cpu_times()
+        self.t0 = time.perf_counter()
+        return self
+
+    def __exit__(self, *exc):
+        wall = time.perf_counter() - self.t0
+        cpu_after = self.proc.cpu_times()
+        cpu = (cpu_after.user - self.cpu_before.user) + (cpu_after.system - self.cpu_before.system)
+        rss_after = self.proc.memory_info().rss
+        self.result = {
+            "cpu_percent": (cpu / wall * 100) if wall > 0 else 0.0,
+            "ram_rss_mb": rss_after / (1024 * 1024),
+            "ram_delta_mb": (rss_after - self.rss_before) / (1024 * 1024),
+        }
+        return False
+
 
 def start_resource_monitor():
     """Panggil SEBELUM blok kode yang mau diukur (mis. sebelum loop 100 repetisi)."""
