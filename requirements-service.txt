@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+httpx
+python-dotenv
+python-multipart
+pycryptodome
+sympy
+phe
+gmpy2
+psutil

@@ -1,11 +1,28 @@
-# Override: dipakai saat Cloud Server sudah di-deploy ke VM cloud publik asli.
-# Service lain (IS, TRC, Researcher) memanggilnya lewat CLOUD_SERVER_URL di .env,
-# bukan lewat nama service Docker biasa.
+# Dijalankan DI VM CLOUD, bukan di laptop:
+#   docker compose -f docker-compose.cloud.yml up -d --build
 #
-# Cara pakai di VM cloud (jalankan terpisah, bukan lewat compose lokal):
-#   docker build -t cloud-server ./services/cloud_server
-#   docker run -p 8000:8000 --env-file .env cloud-server
-#
-# TODO: tambahkan konfigurasi TLS/HTTPS dan autentikasi API key sebelum
-# benar-benar dipakai untuk pengukuran latensi — jangan expose endpoint polos
-# tanpa autentikasi ke internet publik.
+# - cloud-server : layanan Cloud Server (port 8002, hanya dapat diakses dari dalam VM)
+# - caddy        : HTTPS otomatis (sertifikat Let's Encrypt) untuk alamat DOMAIN,
+#                  lalu meneruskan permintaan ke cloud-server.
+# Isi DOMAIN dan CLOUD_API_KEY di file .env pada VM (lihat docs/deploy.md).
+
+services:
+  cloud-server:
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    expose: ["8002"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      - DOMAIN=${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [cloud-server]
+
+volumes:
+  caddy_data:
