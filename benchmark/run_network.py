@@ -34,6 +34,8 @@ RESULTS_DIR = Path(__file__).resolve().parent / "results_cloud"
 PLAINTEXT_BYTES = 8
 NET_STAGES = ["jaringan_kirim_batch", "jaringan_program_trc", "jaringan_ambil_agregat",
               "jaringan_kirim_translasi", "jaringan_ambil_hasil"]
+MAX_ATTEMPTS = 5            # percobaan per ulangan jika terjadi gangguan
+WAIT_BEFORE_RETRY_S = 60    # jeda sebelum mencoba lagi
 KEY_NET_STAGES = ["jaringan_kunci_penerima_trc", "jaringan_setup_cloud", "jaringan_kunci_trc_pengirim"]
 
 
@@ -157,7 +159,21 @@ def main():
         t_start = time.perf_counter()
         for i, rep in enumerate(todo, start=1):
             t_rep = time.perf_counter()
-            append_rows(path, run_one_repetition(c, scheme, records, args.columns, sigma, rep))
+            rows = None
+            for attempt in range(1, MAX_ATTEMPTS + 1):
+                try:
+                    rows = run_one_repetition(c, scheme, records, args.columns, sigma, rep)
+                    break
+                except Exception as e:      # gangguan jaringan atau layanan sesaat
+                    print(f"  ! ulangan {rep + 1} gagal (percobaan {attempt}/{MAX_ATTEMPTS}): "
+                          f"{str(e)[:200]}", flush=True)
+                    if attempt == MAX_ATTEMPTS:
+                        raise
+                    time.sleep(WAIT_BEFORE_RETRY_S)
+                    t_rep = time.perf_counter()
+            # ulangan yang gagal dibuang seluruhnya dan diulang dari awal,
+            # sehingga waktu yang tercatat tidak tercampur waktu percobaan ulang
+            append_rows(path, rows)
             per = (time.perf_counter() - t_start) / i
             print(f"  [{scheme}, sigma={sigma}] ulangan {rep + 1}/{args.reps} tersimpan "
                   f"({(time.perf_counter() - t_rep) / 60:.1f} menit; sisa sekitar "
