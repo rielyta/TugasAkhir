@@ -10,6 +10,7 @@ Keluaran (folder benchmark/results/bab4/):
     gambar_2_throughput.png             throughput enkripsi
     gambar_3_ukuran_ciphertext.png      ukuran ciphertext aditif dan ekspansinya
     gambar_4_komposisi_usulan.png       porsi waktu tiap tahap pada skema usulan
+    gambar_5_komputasi_dan_jaringan.png waktu komputasi dan jaringan (khusus results_cloud)
     tabel_bab4.csv                      tabel rata-rata dan simpangan baku per kolom
 """
 import argparse
@@ -70,8 +71,24 @@ TABLE_METRICS = [
     ("expansion_aes", "Ciphertext expansion AES (kali)"),
     ("entropy_aditif", "Shannon entropy (bit)"),
     ("MSE", "MSE"),
+    # pengujian satu proses (run_experiments.py)
     ("cpu_percent", "Penggunaan CPU (%)"),
     ("ram_delta_mb", "Kenaikan RAM (MB)"),
+    # pengujian lewat jaringan (run_network.py): sumber daya per entitas
+    ("cpu_percent_pengirim", "Penggunaan CPU Pengirim (%)"),
+    ("ram_rss_mb_pengirim", "RAM Pengirim (MB)"),
+    ("cpu_percent_cloud", "Penggunaan CPU Cloud Server (%)"),
+    ("ram_rss_mb_cloud", "RAM Cloud Server (MB)"),
+    ("cpu_percent_trc", "Penggunaan CPU TRC (%)"),
+    ("ram_rss_mb_trc", "RAM TRC (MB)"),
+    # pengujian lewat jaringan: waktu dan ukuran pesan
+    ("jaringan_kirim_batch_ms", "Jaringan: kirim ciphertext Pengirim ke Cloud (ms)"),
+    ("jaringan_ambil_agregat_ms", "Jaringan: TRC ambil agregat dari Cloud (ms)"),
+    ("jaringan_kirim_translasi_ms", "Jaringan: TRC kirim ciphertext ElGamal ke Cloud (ms)"),
+    ("jaringan_ambil_hasil_ms", "Jaringan: Penerima ambil hasil dari Cloud (ms)"),
+    ("total_jaringan_ms", "Total waktu jaringan (ms)"),
+    ("total_end_to_end_ms", "Total end-to-end, proses dan jaringan (ms)"),
+    ("ukuran_kirim_batch_byte", "Ukuran pesan Pengirim ke Cloud (byte)"),
 ]
 
 
@@ -217,6 +234,8 @@ def write_table(data, sigma, columns):
             header += [f"Usulan ({c})", f"Pembanding ({c})", f"Rasio pembanding/usulan ({c})"]
         w.writerow(header)
         for key, name in TABLE_METRICS:
+            if not any((sch, sigma, c, key) in data for sch in ("usulan", "pembanding") for c in columns):
+                continue                          # metrik tidak dicatat pada jenis pengujian ini
             row = [name]
             for c in columns:
                 u = data.get(("usulan", sigma, c, key))
@@ -226,6 +245,34 @@ def write_table(data, sigma, columns):
                 row += [cell(u, key), cell(b, key), ratio(u, b)]
             w.writerow(row)
     return path
+
+
+def figure_network(data, sigma, columns):
+    """Komposisi waktu end-to-end: komputasi dan jaringan (hanya untuk results_cloud)."""
+    if mean_over_columns(data, "usulan", sigma, "total_jaringan_ms", columns) is None:
+        return False
+    from matplotlib.patches import Patch
+    schemes = ["usulan", "pembanding"]
+    fig, axes = plt.subplots(2, 1, figsize=(8, 3.4), gridspec_kw={"hspace": 1.1})
+    for ax, scheme in zip(axes, schemes):
+        proc = mean_over_columns(data, scheme, sigma, "total_proses_ms", columns) / 1000
+        net = mean_over_columns(data, scheme, sigma, "total_jaringan_ms", columns) / 1000
+        tot = proc + net
+        ax.barh([0], [proc], height=0.6, color=COLOR[scheme])
+        ax.barh([0], [net], left=[proc], height=0.6, color=COLOR[scheme], alpha=0.35)
+        ax.text(tot + tot * 0.015, 0, f"{fmt_num(tot)} detik", va="center", fontsize=9, color=INK)
+        ax.set_xlim(0, tot * 1.18)
+        ax.set_yticks([])
+        ax.set_title(f"{LABEL[scheme]}:  komputasi {fmt_num(proc)} detik, jaringan {fmt_num(net)} detik",
+                     fontsize=9, color=INK, loc="left")
+        ax.xaxis.set_major_formatter(FuncFormatter(fmt_tick))
+        ax.set_xlabel("Waktu (detik)", color=INK_2, fontsize=8.5)
+        style(ax)
+    axes[0].legend(handles=[Patch(color="#6b6b6b", label="Komputasi"),
+                            Patch(color="#6b6b6b", alpha=0.35, label="Jaringan")],
+                   loc="lower right", bbox_to_anchor=(1, 1.25), ncol=2, frameon=False, fontsize=9)
+    save(fig, "gambar_5_komputasi_dan_jaringan.png")
+    return True
 
 
 def main():
@@ -248,6 +295,7 @@ def main():
     figure_simple_bars(data, args.sigma, columns, "ukuran_ct_aditif_byte",
                        "Ukuran satu ciphertext aditif (byte)", "gambar_3_ukuran_ciphertext.png", suffix=" byte", integer=True)
     figure_composition(data, args.sigma, columns)
+    figure_network(data, args.sigma, columns)
     path = write_table(data, args.sigma, columns)
     print(f"Grafik dan tabel tersimpan di {OUT_DIR}")
     print(f"Tabel: {path.name} (dipisah titik koma, bisa dibuka di Excel)")
