@@ -1,15 +1,3 @@
-"""
-Layanan TRC (lingkungan lokal) — langkah 2, 7, dan 8.
-
-2. Membangkitkan kunci FAHE2 dan kunci homomorphic MAC (atau kunci Paillier
-   untuk skema pembanding), lalu memberikannya kepada Pengirim.
-7. Mengambil agregat dari Cloud Server, memverifikasi tag dengan daftar label
-   dari Pengirim (program P), lalu melakukan dekripsi menengah.
-8. Mengenkripsi ulang S dan n dengan kunci publik ElGamal Penerima, lalu
-   mengirimkannya ke Cloud Server.
-
-Jalankan:  uvicorn services.trc.app:app --host 127.0.0.1 --port 8003
-"""
 import json
 import time
 
@@ -143,6 +131,7 @@ async def verify_and_translate(request: Request):
     ukuran = sum(len(metrics.int_to_bytes(v)) for v in translated.c_sum)
     return {"ok": True, "valid": True, "timings": timings, "net": net, "size": size,
             "resource": res.result, "ukuran_ct_elgamal_byte": ukuran,
+            "translasi": cm.translated_to_dict(translated),
             "waktu_layanan_ms": cm.elapsed_ms(t0)}
 
 

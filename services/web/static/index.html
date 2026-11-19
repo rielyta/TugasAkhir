@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skema FAHE2 dan ElGamal</title>
+<style>
+  :root {
+    --hijau: #3f7a0b; --hijau-muda: #e8f4dc; --abu: #f2f2f2; --garis: #c9c9c9;
+    --teks: #1b1b1b; --teks-2: #5a5a5a; --merah: #b42318; --merah-muda: #fdecea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: var(--teks); background: #fafafa; font-size: 14px; }
+  header { background: var(--abu); border-bottom: 1px solid var(--garis); padding: 10px 20px;
+           display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; flex: 1; }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  nav button { border: 1px solid #333; background: #fff; padding: 6px 14px; cursor: pointer; font-size: 13px; border-radius: 3px; }
+  nav button.aktif { background: var(--hijau); border-color: var(--hijau); color: #fff; font-weight: 600; }
+  .sesi { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 20px;
+          border-bottom: 1px solid var(--garis); background: #fff; font-size: 13px; }
+  .sesi code { background: var(--abu); padding: 2px 6px; border-radius: 3px; }
+  .titik { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #bbb; margin-right: 4px; }
+  .titik.ok { background: #2e7d32; } .titik.mati { background: var(--merah); }
+  main { max-width: 1100px; margin: 18px auto; padding: 0 20px; }
+  .halaman { display: none; } .halaman.aktif { display: block; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  .kotak { background: #fff; border: 1px solid #333; padding: 12px 14px; margin-bottom: 14px; }
+  .kotak h3 { margin: 0 0 10px; font-size: 14px; }
+  .baris { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin: 6px 0; }
+  label { font-size: 12px; color: var(--teks-2); display: block; margin-bottom: 3px; }
+  input, select { border: 1px solid var(--garis); padding: 6px 8px; font-size: 13px; border-radius: 3px; background: #fff; }
+  button.aksi { background: var(--hijau); color: #fff; border: none; padding: 8px 14px; border-radius: 4px;
+                font-weight: 600; cursor: pointer; font-size: 13px; }
+  button.aksi:disabled { opacity: .5; cursor: wait; }
+  button.bahaya { background: var(--merah); }
+  button.kedua { background: #fff; color: var(--hijau); border: 1px solid var(--hijau); }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { border: 1px solid var(--garis); padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: var(--abu); }
+  .mono { font-family: Consolas, "Courier New", monospace; font-size: 12px; word-break: break-all; }
+  .kv { display: grid; grid-template-columns: 170px 1fr; gap: 4px 10px; font-size: 13px; }
+  .kv div:nth-child(odd) { color: var(--teks-2); }
+  .label-ok { display: inline-block; background: var(--hijau-muda); color: var(--hijau); border: 1px solid var(--hijau);
+              padding: 3px 10px; font-weight: 700; border-radius: 3px; }
+  .label-tolak { display: inline-block; background: var(--merah-muda); color: var(--merah); border: 1px solid var(--merah);
+                 padding: 3px 10px; font-weight: 700; border-radius: 3px; }
+  .catatan { color: var(--teks-2); font-size: 12px; margin: 6px 0 0; }
+  .galat { background: var(--merah-muda); color: var(--merah); border: 1px solid var(--merah); padding: 8px 12px;
+           margin-bottom: 14px; display: none; white-space: pre-wrap; }
+  .log { background: #fbfbfb; border: 1px solid var(--garis); padding: 8px; height: 150px; overflow: auto;
+         font-family: Consolas, monospace; font-size: 12px; }
+  .langkah { display: flex; gap: 4px; flex-wrap: wrap; }
+  .langkah span { font-size: 11.5px; padding: 2px 7px; border-radius: 10px; background: var(--abu); color: var(--teks-2); }
+  .langkah span.selesai { background: var(--hijau-muda); color: var(--hijau); }
+  .progres { height: 14px; background: var(--abu); border: 1px solid var(--garis); }
+  .progres div { height: 100%; background: var(--hijau); width: 0; transition: width .3s; }
+  .gambar img { max-width: 100%; border: 1px solid var(--garis); margin-bottom: 10px; background: #fff; }
+  .besar { font-size: 22px; font-weight: 700; color: var(--hijau); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Skema FAHE2 dan ElGamal</h1>
+  <nav id="nav">
+    <button data-hal="pengirim" class="aktif">Pengirim</button>
+    <button data-hal="cloud">Cloud Server</button>
+    <button data-hal="trc">TRC</button>
+    <button data-hal="penerima">Penerima</button>
+    <button data-hal="benchmark">Benchmark</button>
+  </nav>
+</header>
+
+<div class="sesi">
+  <span>Skema
+    <select id="skema">
+      <option value="usulan">FAHE2 dan ElGamal (usulan)</option>
+      <option value="pembanding">Paillier dan ElGamal (pembanding)</option>
+    </select>
+  </span>
+  <button class="aksi kedua" onclick="sesiBaru()">Sesi Baru</button>
+  <span>Sesi: <code id="dsid">belum ada</code></span>
+  <span id="statusLayanan"></span>
+</div>
+<div class="sesi">
+  <span style="color:var(--teks-2)">Urutan:</span>
+  <div class="langkah" id="langkah"></div>
+</div>
+
+<main>
+  <div class="galat" id="galat"></div>
+
+  <!-- ===================== PENGIRIM ===================== -->
+  <section class="halaman aktif" id="hal-pengirim">
+    <div class="grid">
+      <div class="kotak">
+        <h3>Status Kunci</h3>
+        <div class="kv">
+          <div>Kunci AES-256</div><div>dibangkitkan di Pengirim</div>
+          <div>Kunci dari TRC</div><div id="p-kunci">belum diterima</div>
+        </div>
+      </div>
+      <div class="kotak">
+        <h3>Data Masukan</h3>
+        <div class="baris">
+          <div><label>File CSV (tabel patient eICU)</label><input type="file" id="p-file" accept=".csv"></div>
+          <button class="aksi kedua" onclick="unggah()">Unggah</button>
+          <button class="aksi kedua" onclick="muatBawaan()">Pakai patient.csv</button>
+        </div>
+        <div class="baris">
+          <div><label>Faktor skala σ</label><input id="p-sigma" value="100" size="6"></div>
+        </div>
+        <p class="catatan" id="p-sumber">Belum ada data dimuat.</p>
+      </div>
+    </div>
+    <div class="kotak">
+      <h3>Pratinjau Data</h3>
+      <div id="p-pratinjau"><p class="catatan">Unggah file CSV atau pakai patient.csv bawaan.</p></div>
+    </div>
+    <div class="baris" style="margin-bottom:14px">
+      <button class="aksi" onclick="enkripsiKirim(this)">Enkripsi dan Kirim</button>
+      <span class="catatan">Mengenkripsi kolom admissionheight dan admissionweight, membuat tag MAC, lalu mengirim ke Cloud Server.</span>
+    </div>
+    <div class="kotak">
+      <h3>Hasil Enkripsi</h3>
+      <div id="p-hasil"><p class="catatan">Belum ada data yang dikirim.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== CLOUD SERVER ===================== -->
+  <section class="halaman" id="hal-cloud">
+    <div class="kotak">
+      <h3>Informasi Server</h3>
+      <div class="kv">
+        <div>Kunci rahasia</div><div>tidak ada</div>
+        <div>Alamat</div><div class="mono" id="c-url">-</div>
+        <div>Ciphertext tersimpan</div><div id="c-jumlah">-</div>
+      </div>
+    </div>
+    <div class="kotak">
+      <h3>Ciphertext Tersimpan</h3>
+      <div id="c-tabel"><p class="catatan">Belum ada ciphertext.</p></div>
+    </div>
+    <div class="baris" style="margin-bottom:14px">
+      <div><label>Kolom klinis</label><select id="c-kolom" class="kolom"></select></div>
+      <button class="aksi" onclick="agregasi(this, false)">Additive Aggregation</button>
+      <button class="aksi bahaya" onclick="agregasi(this, true)">Simulasi Cloud Curang</button>
+    </div>
+    <p class="catatan" style="margin-top:-8px;margin-bottom:14px">Simulasi Cloud Curang: 10% data terakhir tidak ikut dijumlahkan, tetapi Cloud Server tetap mengaku semua data sudah dijumlahkan.</p>
+    <div class="grid">
+      <div class="kotak">
+        <h3>Hasil Additive Aggregation</h3>
+        <div id="c-agregat"><p class="catatan">Belum dihitung.</p></div>
+      </div>
+      <div class="kotak">
+        <h3>Multiplicative Aggregation</h3>
+        <button class="aksi" onclick="pembagian(this)">Multiplicative Aggregation</button>
+        <div id="c-bagi" style="margin-top:10px"><p class="catatan">Menunggu ciphertext ElGamal dari TRC.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TRC ===================== -->
+  <section class="halaman" id="hal-trc">
+    <div class="grid">
+      <div class="kotak">
+        <h3>Pengelolaan Kunci</h3>
+        <div class="kv" style="margin-bottom:10px">
+          <div>Kunci publik ElGamal</div><div id="t-pub">belum diterima dari Penerima</div>
+          <div>Daftar label dari Pengirim</div><div id="t-program">-</div>
+        </div>
+        <div class="baris">
+          <button class="aksi" onclick="trcKeygen(this)">Bangkitkan Kunci</button>
+          <button class="aksi kedua" onclick="trcKirim(this)">Kirim ke Pengirim</button>
+        </div>
+        <p class="catatan" id="t-kunci"></p>
+      </div>
+      <div class="kotak">
+        <h3>Agregat Masuk</h3>
+        <div class="baris"><div><label>Kolom klinis</label><select id="t-kolom" class="kolom"></select></div>
+          <button class="aksi kedua" onclick="ambilAgregat(this)">Ambil dari Cloud Server</button></div>
+        <div id="t-agregat"><p class="catatan">Belum ada agregat.</p></div>
+      </div>
+    </div>
+    <div class="kotak">
+      <h3>Verifikasi dan Translasi ke ElGamal</h3>
+      <button class="aksi" onclick="verifikasi(this)">Verifikasi Tag, Dekripsi, dan Enkripsi Ulang</button>
+      <div id="t-hasil" style="margin-top:10px"></div>
+    </div>
+    <div class="kotak">
+      <h3>Log Proses</h3>
+      <div class="log" id="t-log"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PENERIMA ===================== -->
+  <section class="halaman" id="hal-penerima">
+    <div class="kotak">
+      <h3>Kunci ElGamal</h3>
+      <div class="kv" style="margin-bottom:10px">
+        <div>Kunci publik</div><div id="r-pub">belum dibangkitkan</div>
+        <div>Kunci privat x</div><div id="r-priv">-</div>
+      </div>
+      <div class="baris">
+        <button class="aksi" onclick="penerimaKeygen(this)">Bangkitkan Kunci</button>
+        <button class="aksi kedua" onclick="penerimaKirim(this)">Kirim ke TRC</button>
+      </div>
+      <p class="catatan">Kirim ke TRC dilakukan setelah TRC membangkitkan kuncinya.</p>
+    </div>
+    <div class="baris" style="margin-bottom:14px">
+      <div><label>Kolom klinis</label><select id="r-kolom" class="kolom"></select></div>
+      <button class="aksi" onclick="dekripsi(this)">Dekripsi</button>
+    </div>
+    <div class="kotak">
+      <h3>Hasil</h3>
+      <div id="r-hasil"><p class="catatan">Belum ada hasil.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== BENCHMARK ===================== -->
+  <section class="halaman" id="hal-benchmark">
+    <div class="kotak">
+      <h3>Pengaturan Pengujian Singkat</h3>
+      <div class="baris">
+        <div><label>Skema</label><select id="b-skema">
+          <option value="keduanya">Usulan dan pembanding</option>
+          <option value="usulan">Usulan saja</option>
+          <option value="pembanding">Pembanding saja</option></select></div>
+        <div><label>Jumlah ulangan (1 sampai 20)</label><input id="b-ulangan" value="2" size="4"></div>
+        <div><label>Jumlah data (10 sampai 2520)</label><input id="b-data" value="100" size="6"></div>
+        <div><label>σ</label><input id="b-sigma" value="100" size="5"></div>
+        <button class="aksi" id="b-tombol" onclick="jalankanBenchmark()">Jalankan</button>
+      </div>
+      <p class="catatan">Untuk demonstrasi saja. Hasil resmi Bab 4 (100 ulangan, 2.520 data) dibuat dengan perintah
+        <code>python -m benchmark.run_network</code> dan ditampilkan di bawah.</p>
+      <div class="progres" style="margin-top:8px"><div id="b-bar"></div></div>
+      <p class="catatan" id="b-status"></p>
+      <div id="b-baris"></div>
+    </div>
+    <div class="kotak">
+      <h3>Ringkasan Hasil Pengujian Lewat Cloud (100 ulangan)</h3>
+      <div id="b-tabel" style="overflow-x:auto"><p class="catatan">Belum ada tabel_bab4.csv di benchmark/results_cloud/bab4.</p></div>
+    </div>
+    <div class="kotak gambar">
+      <h3>Grafik</h3>
+      <div id="b-gambar"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const KOLOM = ["admissionheight", "admissionweight"];
+const LANGKAH = [
+  ["r-keygen", "1 Penerima: bangkitkan kunci"], ["t-keygen", "2 TRC: bangkitkan kunci"],
+  ["r-kirim", "3 Penerima: kirim ke TRC"], ["t-kirim", "4 TRC: kirim ke Pengirim"],
+  ["p-kirim", "5 Pengirim: enkripsi dan kirim"], ["c-agregasi", "6 Cloud: additive aggregation"],
+  ["t-verif", "7 TRC: verifikasi dan translasi"], ["c-bagi", "8 Cloud: multiplicative aggregation"],
+  ["r-dekripsi", "9 Penerima: dekripsi"]];
+let selesai = new Set();
+
+const $ = id => document.getElementById(id);
+const tag = t => (t === "AA==" || t === "-") ? "tidak ada (skema pembanding tanpa MAC)" : t;
+const fmt = (v, d = 2) => Number(v).toLocaleString("id-ID", {maximumFractionDigits: d});
+
+function tandai(k) { selesai.add(k); gambarLangkah(); }
+function gambarLangkah() {
+  $("langkah").innerHTML = LANGKAH.map(([k, t]) => `<span class="${selesai.has(k) ? "selesai" : ""}">${t}</span>`).join("");
+}
+
+function galat(pesan) {
+  const g = $("galat");
+  if (!pesan) { g.style.display = "none"; return; }
+  g.textContent = pesan; g.style.display = "block";
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+async function api(path, body, method) {
+  galat(null);
+  const opt = {method: method || (body === undefined ? "GET" : "POST"), headers: {}};
+  if (body instanceof FormData) opt.body = body;
+  else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
+  const r = await fetch(path, opt);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { galat(d.detail || `Galat ${r.status}`); throw new Error(d.detail); }
+  return d;
+}
+
+async function sibuk(tombol, fn) {
+  const teks = tombol ? tombol.textContent : "";
+  if (tombol) { tombol.disabled = true; tombol.textContent = "Memproses..."; }
+  try { await fn(); } catch (e) { /* galat sudah ditampilkan */ }
+  finally { if (tombol) { tombol.disabled = false; tombol.textContent = teks; } }
+}
+
+// ---------------- navigasi dan sesi
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("aktif", x === b));
+  document.querySelectorAll(".halaman").forEach(h => h.classList.toggle("aktif", h.id === "hal-" + b.dataset.hal));
+  muatHalaman(b.dataset.hal);
+});
+document.querySelectorAll("select.kolom").forEach(s => s.innerHTML = KOLOM.map(k => `<option>${k}</option>`).join(""));
+
+async function muatSesi() {
+  const d = await api("/api/sesi");
+  $("dsid").textContent = d.dataset_id || "belum ada";
+  $("skema").value = d.skema;
+  $("c-url").textContent = d.cloud_url;
+  $("statusLayanan").innerHTML = Object.entries(d.layanan).map(([n, ok]) =>
+    `<span style="margin-right:10px"><span class="titik ${ok ? "ok" : "mati"}"></span>${n}</span>`).join("");
+}
+
+async function sesiBaru() {
+  const d = await api("/api/sesi", {skema: $("skema").value});
+  $("dsid").textContent = d.dataset_id;
+  selesai = new Set(); gambarLangkah();
+  ["p-hasil", "c-tabel", "c-agregat", "c-bagi", "t-agregat", "t-hasil", "r-hasil"].forEach(id =>
+    $(id).innerHTML = '<p class="catatan">Belum ada.</p>');
+  $("p-kunci").textContent = "belum diterima"; $("r-pub").textContent = "belum dibangkitkan"; $("r-priv").textContent = "-";
+  $("t-pub").textContent = "belum diterima dari Penerima"; $("t-program").textContent = "-"; $("t-log").innerHTML = "";
+  $("t-kunci").textContent = "";
+}
+$("skema").onchange = () => galat("Skema berubah. Klik Sesi Baru supaya skema yang dipilih dipakai.");
+
+function muatHalaman(h) {
+  if (h === "cloud") muatCloud();
+  if (h === "trc") muatTrc();
+  if (h === "benchmark") muatHasilBenchmark();
+}
+
+// ---------------- Pengirim
+function tampilPratinjau(d) {
+  $("p-sumber").textContent = `${d.nama}: ${fmt(d.info.jumlah_baris, 0)} baris, ${fmt(d.info.pasien_unik, 0)} pasien unik, ` +
+    `admissionheight kosong ${d.info.admissionheight_kosong}, admissionweight kosong ${d.info.admissionweight_kosong}.`;
+  $("p-pratinjau").innerHTML = `<table><tr>${d.kolom.map(k => `<th>${k}</th>`).join("")}</tr>` +
+    d.baris.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join("")}</tr>`).join("") + "</table>" +
+    `<p class="catatan">Menampilkan ${d.baris.length} baris pertama.</p>`;
+}
+async function unggah() {
+  const f = $("p-file").files[0];
+  if (!f) { galat("Pilih file CSV terlebih dahulu."); return; }
+  const fd = new FormData(); fd.append("file", f);
+  await sibuk(null, async () => tampilPratinjau(await api("/api/pengirim/unggah", fd)));
+}
+async function muatBawaan() { await sibuk(null, async () => tampilPratinjau(await api("/api/pengirim/muat-bawaan", {}))); }
+
+async function enkripsiKirim(t) {
+  await sibuk(t, async () => {
+    const d = await api("/api/pengirim/kirim", {sigma: $("p-sigma").value});
+    let html = `<table><tr><th>Kolom</th><th>Jumlah data</th><th>Waktu proses</th><th>Waktu kirim</th><th>Ukuran pesan</th><th>Entropi</th></tr>` +
+      d.kolom.map(k => `<tr><td>${k.kolom}</td><td>${fmt(k.jumlah, 0)}</td><td>${fmt(k.waktu_ms)} ms</td>` +
+        `<td>${fmt(k.jaringan_ms)} ms</td><td>${fmt(k.ukuran_mb)} MB</td><td>${fmt(k.entropi, 4)} bit</td></tr>`).join("") + "</table>";
+    for (const [kol, h] of Object.entries(d.contoh)) {
+      html += `<p style="margin:12px 0 4px"><b>${kol}</b>, 5 data pertama:</p><table><tr><th>Label</th><th>Ciphertext identitas (AES)</th>` +
+        `<th>Ciphertext aditif</th><th>Tag MAC</th></tr>` +
+        h.contoh.map(c => `<tr><td class="mono">${c.label}</td><td class="mono">${c.aes}</td><td class="mono">${c.aditif}</td><td class="mono">${tag(c.tag)}</td></tr>`).join("") + "</table>";
+    }
+    $("p-hasil").innerHTML = html;
+    tandai("p-kirim");
+  });
+}
+
+// ---------------- Cloud Server
+async function muatCloud() {
+  try {
+    const d = await api("/api/cloud/status");
+    const kol = Object.entries(d.kolom || {});
+    $("c-jumlah").textContent = kol.length ? kol.map(([k, v]) => `${k}: ${fmt(v.jumlah, 0)}`).join(", ") : "0";
+    if (kol.length) $("c-tabel").innerHTML = kol.map(([k, v]) =>
+      `<p style="margin:4px 0"><b>${k}</b> (5 dari ${fmt(v.jumlah, 0)})</p><table><tr><th>Label</th><th>Ciphertext (potongan)</th><th>Tag MAC</th></tr>` +
+      v.contoh.map(c => `<tr><td class="mono">${c.label}</td><td class="mono">${c.ciphertext}</td><td class="mono">${tag(c.tag)}</td></tr>`).join("") + "</table>").join("");
+  } catch (e) {}
+}
+async function agregasi(t, curang) {
+  await sibuk(t, async () => {
+    const d = await api("/api/cloud/agregasi", {column: $("c-kolom").value, curang});
+    $("c-agregat").innerHTML = (d.curang ? '<p><span class="label-tolak">MODE CURANG</span> 10% data sengaja tidak dijumlahkan</p>' : "") +
+      `<div class="kv"><div>Kolom</div><div>${d.kolom}</div><div>c_add</div><div class="mono">${d.c_add}</div>` +
+      `<div>c_jml</div><div class="mono">${d.c_jml}</div><div>Tag agregat</div><div class="mono">${tag(d.tag_add)}</div>` +
+      `<div>Label diklaim</div><div>${fmt(d.jumlah_label, 0)}</div><div>Waktu</div><div>${fmt(d.waktu_ms, 3)} ms</div>` +
+      `<div>Status</div><div>siap diambil TRC</div></div>`;
+    tandai("c-agregasi");
+  });
+}
+async function pembagian(t) {
+  await sibuk(t, async () => {
+    const d = await api("/api/cloud/pembagian", {column: $("c-kolom").value});
+    $("c-bagi").innerHTML = `<div class="kv"><div>Kolom</div><div>${d.kolom}</div><div>DIV_a</div><div class="mono">${d.div_a}</div>` +
+      `<div>DIV_b</div><div class="mono">${d.div_b}</div><div>Waktu</div><div>${fmt(d.waktu_ms, 3)} ms</div>` +
+      `<div>Status</div><div>siap diambil Penerima</div></div>`;
+    tandai("c-bagi");
+  });
+}
+
+// ---------------- TRC
+async function muatTrc() {
+  try {
+    const d = await api("/api/trc/status");
+    $("t-pub").textContent = d.kunci_elgamal_diterima ? "diterima dari Penerima" : "belum diterima dari Penerima";
+    const p = Object.entries(d.program || {});
+    $("t-program").textContent = p.length ? p.map(([k, n]) => `${k}: ${fmt(n, 0)} label`).join(", ") : "-";
+    $("t-log").innerHTML = (d.log || []).map(l => `<div>${l}</div>`).join("");
+  } catch (e) {}
+}
+async function trcKeygen(t) {
+  await sibuk(t, async () => {
+    const d = await api("/api/trc/keygen", {});
+    $("t-kunci").textContent = `Kunci dibangkitkan dalam ${fmt(d.waktu_ms)} ms.`;
+    tandai("t-keygen"); muatTrc();
+  });
+}
+async function trcKirim(t) {
+  await sibuk(t, async () => {
+    await api("/api/trc/kirim-pengirim", {});
+    $("t-kunci").textContent = "Kunci sudah diterima Pengirim.";
+    $("p-kunci").textContent = $("skema").value === "usulan" ? "kunci FAHE2 dan kunci MAC diterima" : "kunci publik Paillier diterima";
+    tandai("t-kirim"); muatTrc();
+  });
+}
+async function ambilAgregat(t) {
+  await sibuk(t, async () => {
+    const d = await api("/api/trc/agregat?column=" + $("t-kolom").value);
+    $("t-agregat").innerHTML = `<div class="kv"><div>c_add</div><div class="mono">${d.c_add}</div><div>c_jml</div><div class="mono">${d.c_jml}</div>` +
+      `<div>Tag agregat</div><div class="mono">${tag(d.tag_add)}</div><div>Label diklaim</div><div>${fmt(d.jumlah_label, 0)}</div></div>`;
+  });
+}
+async function verifikasi(t) {
+  await sibuk(t, async () => {
+    const d = await api("/api/trc/verifikasi", {column: $("t-kolom").value});
+    if (!d.ok) {
+      $("t-hasil").innerHTML = `<p><span class="label-tolak">${d.valid ? "DIHENTIKAN" : "DITOLAK"}</span></p><p>${d.pesan}</p>`;
+    } else {
+      const ver = d.skema === "usulan" ? '<span class="label-ok">VALID</span>' :
+        '<span class="label-tolak">TANPA VERIFIKASI</span> <span class="catatan">skema pembanding tidak memakai MAC</span>';
+      $("t-hasil").innerHTML = `<p>Hasil verifikasi: ${ver}</p><div class="kv">` +
+        `<div>(a1, b1) pembilang</div><div class="mono">${d.a1}, ${d.b1}</div>` +
+        `<div>(a2, b2) penyebut</div><div class="mono">${d.a2}, ${d.b2}</div>` +
+        `<div>Waktu proses</div><div>${fmt(d.waktu_ms)} ms</div><div>Waktu jaringan</div><div>${fmt(d.jaringan_ms)} ms</div></div>`;
+      tandai("t-verif");
+    }
+    muatTrc();
+  });
+}
+
+// ---------------- Penerima
+async function penerimaKeygen(t) {
+  await sibuk(t, async () => {
+    const d = await api("/api/penerima/keygen", {});
+    const k = d.status.kunci_publik;
+    $("r-pub").innerHTML = `p = safe prime ${k.p_bit} bit (RFC 3526), g = ${k.g}, h = <span class="mono">${k.h}</span>`;
+    $("r-priv").textContent = "•••••••• (disimpan di Penerima, tidak pernah dikirim)";
+    tandai("r-keygen");
+  });
+}
+async function penerimaKirim(t) {
+  await sibuk(t, async () => { await api("/api/penerima/kirim-kunci", {}); tandai("r-kirim"); });
+}
+async function dekripsi(t) {
+  await sibuk(t, async () => {
+    const d = await api("/api/penerima/dekripsi", {column: $("r-kolom").value});
+    const satuan = d.kolom === "admissionheight" ? "cm" : "kg";
+    $("r-hasil").innerHTML = `<div class="kv">` +
+      `<div>Rational reconstruction</div><div class="mono">S / n = ${d.pecahan}</div>` +
+      `<div>Nilai rata-rata ${d.kolom}</div><div class="besar">${fmt(d.rata_rata, 4)} ${satuan}</div>` +
+      `<div>Rata-rata data asli</div><div>${fmt(d.rata_asli, 4)} ${satuan}</div>` +
+      `<div>Selisih</div><div>${d.selisih === 0 ? "0 (sama persis)" : `<span class="label-tolak">${fmt(d.selisih, 6)}</span> hasil tidak sesuai data asli`}</div>` +
+      `<div>Waktu proses</div><div>${fmt(d.waktu_ms)} ms</div><div>Waktu jaringan</div><div>${fmt(d.jaringan_ms)} ms</div></div>`;
+    tandai("r-dekripsi");
+  });
+}
+
+// ---------------- Benchmark
+async function muatHasilBenchmark() {
+  const d = await api("/api/benchmark/hasil");
+  if (d.tabel.length) {
+    const [h, ...rows] = d.tabel;
+    $("b-tabel").innerHTML = `<table><tr>${h.map(x => `<th>${x}</th>`).join("")}</tr>` +
+      rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join("")}</tr>`).join("") + "</table>";
+  }
+  $("b-gambar").innerHTML = d.gambar.length ? d.gambar.map(g => `<img src="/hasil/${g}" alt="${g}">`).join("") :
+    '<p class="catatan">Belum ada grafik. Jalankan python -m benchmark.plot_results --folder benchmark/results_cloud</p>';
+}
+async function jalankanBenchmark() {
+  await sibuk(null, async () => {
+    await api("/api/benchmark/jalankan", {skema: $("b-skema").value, ulangan: $("b-ulangan").value,
+                                          jumlah_data: $("b-data").value, sigma: $("b-sigma").value});
+    $("b-tombol").disabled = true;
+    pantauBenchmark();
+  });
+}
+async function pantauBenchmark() {
+  const d = await api("/api/benchmark/progres");
+  $("b-bar").style.width = d.total ? `${100 * d.selesai / d.total}%` : "0";
+  $("b-status").textContent = d.galat ? `Galat: ${d.galat}` : `${d.selesai} dari ${d.total} ulangan selesai` + (d.berjalan ? "..." : ".");
+  if (d.baris.length) $("b-baris").innerHTML = `<table><tr><th>Skema</th><th>Ulangan</th><th>Kolom</th><th>Enkripsi aditif</th>` +
+    `<th>Total proses</th><th>Total jaringan</th><th>Rata-rata hasil</th><th>Rata-rata asli</th></tr>` +
+    d.baris.map(r => `<tr><td>${r.skema}</td><td>${r.ulangan}</td><td>${r.kolom}</td><td>${fmt(r.enkripsi_aditif)} ms</td>` +
+      `<td>${fmt(r.total_proses_ms)} ms</td><td>${fmt(r.total_jaringan_ms)} ms</td><td>${fmt(r.rata_enkripsi, 4)}</td><td>${fmt(r.rata_asli, 4)}</td></tr>`).join("") + "</table>";
+  if (d.berjalan) setTimeout(pantauBenchmark, 1500); else $("b-tombol").disabled = false;
+}
+
+gambarLangkah();
+muatSesi();
+setInterval(muatSesi, 15000);
+</script>
+</body>
+</html>

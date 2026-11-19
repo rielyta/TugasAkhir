@@ -1,20 +1,6 @@
-"""
-Layanan CLOUD SERVER (di-deploy ke VM cloud publik) — langkah 6 dan 9.
-
-Cloud Server tidak memegang kunci rahasia apa pun. Yang diterimanya hanya:
-- ciphertext dan tag dari Pengirim,
-- ek (modulus P homomorphic MAC) dan kunci publik ElGamal untuk pembagian,
-- kunci publik Paillier (skema pembanding).
-
-Karena Pengirim, TRC, dan Penerima berada di jaringan lokal (di balik NAT),
-Cloud Server tidak mengirim pesan ke mereka. Merekalah yang mengambil hasil
-dari Cloud Server (pola "tarik"): TRC mengambil agregat, Penerima mengambil
-hasil pembagian.
-
-Jalankan:  uvicorn services.cloud_server.app:app --host 0.0.0.0 --port 8002
-"""
 import json
 import time
+from dataclasses import replace
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from phe import paillier
@@ -67,15 +53,35 @@ async def store_batch(request: Request):
 
 @app.post("/agregasi", dependencies=auth)
 async def additive_aggregation(request: Request):
-    """Langkah 6: Additive Aggregation dan Eval. Hasilnya disimpan untuk diambil TRC."""
+    """
+    Langkah 6: Additive Aggregation dan Eval. Hasilnya disimpan untuk diambil TRC.
+
+    Jika "curang" bernilai true (hanya untuk demonstrasi), Cloud Server berperilaku
+    tidak jujur: 10% data terakhir (minimal satu) tidak ikut dijumlahkan, tetapi daftar
+    label tetap diklaim lengkap. Pada skema usulan, TRC akan menolak hasil ini saat verifikasi MAC.
+    """
     d = json.loads(await request.body())
     t0 = time.perf_counter_ns()
     s = session(d["dataset_id"])
+    cloud = s["cloud"]
+    key = (d["dataset_id"], d["column"])
+    if key not in cloud._batches:
+        raise HTTPException(404, "Ciphertext untuk kolom ini belum diterima dari Pengirim")
     timings: dict = {}
-    with metrics.ResourceMonitor() as res:
-        agg = s["cloud"].additive_aggregation(d["dataset_id"], d["column"], timings=timings)
+    curang = bool(d.get("curang"))
+    full = cloud._batches[key]
+    if curang:
+        cloud._batches[key] = replace(full, records=full.records[:-max(1, len(full.records) // 10)])
+    try:
+        with metrics.ResourceMonitor() as res:
+            agg = cloud.additive_aggregation(d["dataset_id"], d["column"], timings=timings)
+    finally:
+        cloud._batches[key] = full
+    if curang:
+        agg = replace(agg, record_ids=[r.record_id for r in full.records])
     s["agg"][d["column"]] = agg
-    return {"ok": True, "timings": timings, "resource": res.result, "waktu_layanan_ms": cm.elapsed_ms(t0)}
+    return {"ok": True, "curang": curang, "timings": timings, "resource": res.result,
+            "waktu_layanan_ms": cm.elapsed_ms(t0)}
 
 
 @app.get("/agregat", dependencies=auth)

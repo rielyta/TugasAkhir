@@ -8,3 +8,4 @@ benchmark/results/*.json
 benchmark/results/*.csv
 .venv/
 venv/
+dataset/uploads/
