@@ -1,19 +1,3 @@
-"""
-FAHE2 — implementasi berdasarkan algoritma asli Cominetti & Simplicio (2020),
-IEEE TIFS (Algorithm FAHE2.Keygen/Enc/Dec/Add).
-
-Susunan M (dari bit besar ke bit kecil):
-    noise2 | m (|mmax| bit) | ruang kosong (alpha bit) | noise1 (pos bit)
-    M = noise2 * 2^(pos+alpha+mmax) + m * 2^(pos+alpha) + noise1
-    c = p * q + M
-
-Ruang kosong alpha menampung carry dari penjumlahan noise1, sehingga hingga
-sekitar 2^alpha ciphertext dapat dijumlahkan tanpa merusak bagian pesan.
-
-Argumen opsional (p, pos, q, noise1, noise2) hanya untuk contoh hitungan kecil
-di proposal (lambda=4, alpha=2, |mmax|=7, p=16411, pos=2). Pada pemakaian
-normal, biarkan kosong agar dipilih acak.
-"""
 import math
 import secrets
 from dataclasses import dataclass
@@ -27,34 +11,32 @@ ALPHA = 33
 @dataclass(frozen=True)
 class FAHE2Key:
     p: int      # prima rahasia, ukuran eta-bit
-    X: int      # batas atas untuk memilih q acak saat enkripsi
-    pos: int    # posisi noise1 (bagian dari kunci, dirahasiakan)
-    mmax: int
-    lam: int
-    alpha: int
+    X: int      # batas atas untuk memilih q acak saat enkripsi, agar p.q panjangnya kira-kira y bit
+    pos: int    # posisi noise1
+    mmax: int   # ukuran pesan maksimum dalam bit
+    lam: int    # ukuran buffer yang menentukan jumlah penjumlahan yang didukung
+    alpha: int  
 
 
 def keygen(lam: int = LAMBDA, mmax: int = MMAX, alpha: int = ALPHA,
            p: int | None = None, pos: int | None = None) -> FAHE2Key:
-    """Dijalankan oleh TRC."""
-    rho = lam + alpha + mmax
-    eta = rho + alpha
-    gamma = round((rho / math.log2(rho)) * (eta - rho) ** 2)
+    rho = lam + alpha + mmax #panjang M
+    eta = rho + alpha #panjang kunci p
+    gamma = round((rho / math.log2(rho)) * (eta - rho) ** 2) #panjang ciphertext
 
     if p is None:
         p = randprime(2 ** (eta - 1), 2 ** eta)
     X = (2 ** gamma) // p
     if pos is None:
-        pos = secrets.randbelow(lam + 1)  # pos <- [0, lambda]
+        pos = secrets.randbelow(lam + 1)  
 
     return FAHE2Key(p=p, X=X, pos=pos, mmax=mmax, lam=lam, alpha=alpha)
 
 
 def encrypt(m: int, key: FAHE2Key, q: int | None = None,
             noise1: int | None = None, noise2: int | None = None) -> int:
-    """Dijalankan oleh PENGIRIM."""
     if m < 0 or m >= (1 << key.mmax):
-        raise ValueError(f"m harus dalam rentang [0, 2^{key.mmax})")
+        raise ValueError(f"m harus dalam rentang [0, 2^{key.mmax})") #pesan harus muat 64 bit
 
     noise2_bits = key.lam - key.pos
     if q is None:
@@ -75,11 +57,10 @@ def encrypt(m: int, key: FAHE2Key, q: int | None = None,
 
 
 def decrypt(c: int, key: FAHE2Key) -> int:
-    """m = floor((c mod p) / 2^(pos+alpha)) mod 2^|mmax|. Dijalankan oleh TRC."""
-    M = c % key.p
-    shifted = M >> (key.pos + key.alpha)
-    mask = (1 << key.mmax) - 1
-    return shifted & mask
+    M = c % key.p #menyisakan M
+    shifted = M >> (key.pos + key.alpha) #membuang noise 1 + alpha
+    mask = (1 << key.mmax) - 1 #membuang noise 2
+    return shifted & mask 
 
 
 def homomorphic_add(c1: int, c2: int) -> int:
@@ -87,9 +68,8 @@ def homomorphic_add(c1: int, c2: int) -> int:
 
 
 def homomorphic_sum(ciphertexts) -> int:
-    """c_add = c1 + c2 + ... + cn. Dijalankan oleh CLOUD SERVER."""
     return sum(ciphertexts)
 
 
-def ciphertext_size_bytes(c: int) -> int:
+def ciphertext_size_bytes(c: int) -> int: #hitung ukurran ciphertext dalam byte
     return (c.bit_length() + 7) // 8
