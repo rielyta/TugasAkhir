@@ -1,13 +1,4 @@
-"""
-PENGIRIM — langkah 3, 4, dan 5 pada alur sistem.
 
-3. Mengenkripsi data identitas statis (uniquepid, gender, ethnicity) dengan AES-256.
-4. Mengkuantisasi data klinis numerik dengan faktor skala sigma, serta
-   menetapkan penanda keberadaan: 1 jika terisi, 0 jika kosong.
-   Data kosong diberi nilai 0 agar tidak memengaruhi hasil penjumlahan.
-5. Mengenkripsi nilai dan penanda dengan Kfahe, menghitung tag atas setiap
-   ciphertext FAHE2, lalu mengirim semuanya ke Cloud Server.
-"""
 import json
 import secrets
 
@@ -25,7 +16,6 @@ def is_missing(value) -> bool:
 
 
 def encode_clinical(records: list[dict], column: str, sigma) -> tuple[list[int], list[int]]:
-    """Langkah 4: (x_bar, d) untuk setiap baris. Dipakai juga oleh skema pembanding."""
     xs, ds = [], []
     for record in records:
         raw = record.get(column)

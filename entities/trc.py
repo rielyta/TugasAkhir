@@ -1,14 +1,4 @@
-"""
-TRC (Trusted Research Center) — langkah 2, 7, dan 8 pada alur sistem.
 
-2. Membangkitkan Kfahe dan kunci homomorphic MAC, lalu membagikannya ke Pengirim.
-7. Memverifikasi tag kedua agregat. Jika salah satu gagal, proses dihentikan.
-   Jika berhasil, mendekripsi kedua agregat (dekripsi menengah).
-8. Mengenkripsi ulang total nilai S dan jumlah data n dengan kunci publik
-   ElGamal milik Penerima, lalu mengirimkannya ke Cloud Server.
-
-TRC hanya menerima hasil agregasi, bukan data per pasien.
-"""
 from crypto import elgamal, fahe2, mac
 from entities.messages import Aggregate, Translated, flag_label, value_label
 from entities.timing import stage

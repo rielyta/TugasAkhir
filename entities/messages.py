@@ -1,7 +1,4 @@
-"""
-Bentuk data yang dikirim antarentitas. Semua field berupa int/str/bytes biasa
-supaya mudah diubah ke JSON saat dipakai lewat FastAPI.
-"""
+
 from dataclasses import dataclass, field
 
 

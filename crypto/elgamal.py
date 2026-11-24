@@ -1,26 +1,6 @@
-"""
-ElGamal multiplikatif pada subgrup G berorde prima q (Zhang, et al., 2021),
-dengan pembagian homomorfik (Yousif & Hameed, 2024, Persamaan 9).
-
-Sesuai proposal:
-- p safe prime, p = 2q + 1; G = subgrup residu kuadrat berorde q; g generator G.
-- Kunci privat x di Z_q, kunci publik (p, q, g, h) dengan h = g^x mod p.
-- Pesan m harus anggota G (m^q mod p = 1). Jika bukan, m dipetakan ke p - m.
-  Pada safe prime p > 7, tepat satu dari m dan p - m adalah anggota G.
-- Pembagian: DIV_a = a1 * a2^-1 mod p, DIV_b = b1 * b2^-1 mod p.
-- Hasil dekripsi pembagian = (+/-)S * n^-1 mod p, dipulihkan dengan MEEA,
-  lalu diambil nilai mutlaknya (rata-rata data klinis selalu positif).
-
-Parameter 3072 bit memakai safe prime standar RFC 3526 (grup 15) dengan g = 4.
-4 = 2^2 selalu residu kuadrat, sehingga g = 4 pasti berorde q. Pembangkitan
-safe prime 3072 bit sendiri bisa memakan waktu sangat lama, jadi grup standar
-ini dipakai; Penerima tetap membangkitkan x dan h sendiri.
-Keabsahannya diperiksa di tests/test_elgamal.py (p dan q prima).
-"""
 import secrets
 from dataclasses import dataclass
 
-# RFC 3526, 3072-bit MODP Group (grup 15)
 RFC3526_P3072 = int(
     "FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74"
     "020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F1437"
@@ -40,10 +20,11 @@ RFC3526_P3072 = int(
 
 @dataclass(frozen=True)
 class ElGamalPublicKey:
-    p: int
-    q: int
-    g: int
-    h: int
+    p: int #bilangan prima  p=2q+1
+    q: int #orde subgrup G
+    g: int #pembangkit G
+    h: int #kunci publik
+    #Grup G adalah kumpulan bilangan yang merupakan "kuadrat" modulo p (residu kuadrat)
 
 
 @dataclass(frozen=True)
@@ -52,42 +33,31 @@ class ElGamalPrivateKey:
 
 
 def default_params() -> tuple[int, int, int]:
-    """(p, q, g) untuk parameter riil 3072 bit."""
-    p = RFC3526_P3072
-    return p, (p - 1) // 2, 4
+    p = RFC3526_P3072 #bilangan prima yang sudah jadi
+    return p, (p - 1) // 2, 4 ## p, q, g
 
 
 def keygen(p: int | None = None, q: int | None = None, g: int | None = None,
            x: int | None = None) -> tuple[ElGamalPublicKey, ElGamalPrivateKey]:
-    """
-    Dijalankan oleh PENERIMA. Tanpa argumen: parameter riil 3072 bit.
-    Argumen p, q, g, x hanya untuk contoh hitungan kecil (misalnya p=167, q=83, g=4, x=37).
-    """
     if p is None:
         p, q, g = default_params()
     if x is None:
-        x = secrets.randbelow(q - 1) + 1          # x di [1, q-1]
-    h = pow(g, x, p)
+        x = secrets.randbelow(q - 1) + 1          # x di [1, q-1] kunci privat
+    h = pow(g, x, p) #h = g^x mod p
     return ElGamalPublicKey(p=p, q=q, g=g, h=h), ElGamalPrivateKey(x=x)
 
 
 def is_member(m: int, pub: ElGamalPublicKey) -> bool:
-    """m anggota G jika m^q mod p = 1."""
-    return pow(m, pub.q, pub.p) == 1
+    return pow(m, pub.q, pub.p) == 1 # m^q mod p = 1?
 
 
 def encode(m: int, pub: ElGamalPublicKey) -> int:
-    """Petakan m ke G: m jika anggota G, selain itu p - m."""
     if not 1 <= m <= pub.q:
         raise ValueError(f"m harus di rentang [1, q]; diterima m={m}")
     return m if is_member(m, pub) else pub.p - m
 
 
 def encrypt(m: int, pub: ElGamalPublicKey, r: int | None = None) -> tuple[int, int]:
-    """
-    C = (a, b) = (g^r mod p, m * h^r mod p), m dipetakan ke G terlebih dahulu.
-    'r' hanya diisi untuk contoh hitungan; normalnya dipilih acak di [1, q-1].
-    """
     m_g = encode(m, pub)
     if r is None:
         r = secrets.randbelow(pub.q - 1) + 1
@@ -98,14 +68,12 @@ def encrypt(m: int, pub: ElGamalPublicKey, r: int | None = None) -> tuple[int, i
 
 def homomorphic_divide(c1: tuple[int, int], c2: tuple[int, int],
                        pub: ElGamalPublicKey) -> tuple[int, int]:
-    """Dijalankan oleh CLOUD SERVER: DIV_a = a1 * a2^-1, DIV_b = b1 * b2^-1 (mod p)."""
     a1, b1 = c1
     a2, b2 = c2
     return (a1 * pow(a2, -1, pub.p)) % pub.p, (b1 * pow(b2, -1, pub.p)) % pub.p
 
 
 def decrypt(c: tuple[int, int], priv: ElGamalPrivateKey, pub: ElGamalPublicKey) -> int:
-    """Dijalankan oleh PENERIMA: u = b * (a^x)^-1 mod p."""
     a, b = c
     s = pow(a, priv.x, pub.p)
     return (b * pow(s, -1, pub.p)) % pub.p

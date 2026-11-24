@@ -1,14 +1,4 @@
-"""
-CLOUD SERVER (semi-honest, tidak memegang kunci apa pun) — langkah 6 dan 9.
 
-6. Additive Aggregation: c_add = c1 + ... + cn dan c_jml = d1 + ... + dn,
-   serta menghitung tag kedua agregat dengan Eval, lalu mengirimkannya ke TRC.
-9. Multiplicative Aggregation: DIV_a = a1 * a2^-1 mod p, DIV_b = b1 * b2^-1 mod p,
-   lalu mengirimkan (DIV_a, DIV_b) ke Penerima.
-
-Yang dipegang cloud hanya ciphertext, tag, modulus MAC (ek), dan kunci publik
-ElGamal (dibutuhkan untuk nilai p saat pembagian).
-"""
 from crypto import elgamal, fahe2, mac
 from entities.messages import Aggregate, DivisionResult, EncryptedBatch, Translated
 from entities.timing import stage

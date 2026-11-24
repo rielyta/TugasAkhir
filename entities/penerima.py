@@ -1,10 +1,4 @@
-"""
-PENERIMA — langkah 1 dan 10 pada alur sistem.
 
-1.  Membangkitkan pasangan kunci ElGamal, menyerahkan hanya kunci publik ke TRC.
-10. Mendekripsi (DIV_a, DIV_b), memulihkan hasil bagi dengan rational
-    reconstruction (MEEA), lalu dekuantisasi (dibagi sigma).
-"""
 from fractions import Fraction
 
 from crypto import elgamal, meea, quantization

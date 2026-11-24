@@ -1,12 +1,7 @@
-"""
-Paillier — skema BASELINE untuk pembanding performa (pakai library phe,
-bukan implementasi manual, karena bukan kontribusi ilmiah utama).
-"""
 from phe import paillier
 
 
 def keygen(n_length: int = 3072):
-    """Kembalikan (public_key, private_key). n_length setara ~128-bit security."""
     return paillier.generate_paillier_keypair(n_length=n_length)
 
 
@@ -19,4 +14,4 @@ def decrypt(c, private_key) -> int:
 
 
 def homomorphic_add(c1, c2):
-    return c1 + c2  # library phe sudah overload operator + untuk penjumlahan homomorfik
+    return c1 + c2 

@@ -1,10 +1,4 @@
-"""
-Pencatat waktu per tahap (processing time, ms) dengan time.perf_counter_ns().
 
-Setiap method entitas menerima argumen 'timings' (dict) yang opsional. Jika
-diisi, lama setiap tahap ditambahkan ke dict tersebut; jika None, tidak ada
-pengukuran sehingga tidak ada beban tambahan saat dipakai oleh service.
-"""
 import time
 from contextlib import contextmanager
 

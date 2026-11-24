@@ -1,17 +1,4 @@
-"""
-Skema PEMBANDING Paillier-ElGamal pada arsitektur yang sama.
-Sesuai batasan masalah nomor 5: Paillier menggantikan FAHE2, alur lainnya sama
-(penanda 0/1, translasi di TRC, pembagian ElGamal di cloud, MEEA di Penerima).
 
-Catatan: homomorphic MAC tidak diterapkan di sini, karena penjumlahan Paillier
-dilakukan dengan MENGALIKAN ciphertext (mod n^2) sehingga tag linier untuk
-FAHE2 tidak berlaku. Pada skema usulan, waktu tag_mac, eval_mac, dan
-verifikasi_mac dicatat terpisah, sehingga perbandingan dapat dilakukan dengan
-maupun tanpa biaya MAC. (Keputusan ini perlu dikonfirmasi ke pembimbing.)
-
-Perbedaan kunci: Paillier asimetris, sehingga Pengirim cukup menerima kunci
-publik Paillier dari TRC; kunci privatnya tetap di TRC.
-"""
 from functools import reduce
 
 from crypto import elgamal
@@ -85,7 +72,6 @@ class PaillierCloud:
                          [r.record_id for r in batch.records])
 
     def multiplicative_aggregation(self, t: Translated, timings=None) -> DivisionResult:
-        """Sama persis dengan skema usulan (langkah 9)."""
         with stage(timings, "pembagian"):
             div = elgamal.homomorphic_divide(t.c_sum, t.c_count, self._elgamal_pub)
         return DivisionResult(column=t.column, sigma=t.sigma, div=div)
