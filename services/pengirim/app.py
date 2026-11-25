@@ -14,9 +14,9 @@ import statistics
 import time
 
 from fastapi import FastAPI, HTTPException, Request
-from phe import paillier
 
 from benchmark import dataset, metrics
+from crypto import paillier
 from entities.baseline import PaillierPengirim
 from entities.pengirim import Pengirim
 from services import common as cm

@@ -3,9 +3,9 @@ import time
 from dataclasses import replace
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from phe import paillier
 
 from benchmark import metrics
+from crypto import paillier
 from entities.baseline import PaillierCloud
 from entities.cloud_server import CloudServer
 from services import common as cm
