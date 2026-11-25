@@ -1,10 +1,8 @@
 fastapi
-gmpy2
 httpx
 matplotlib
 numpy
 pandas
-phe
 psutil
 pycryptodome
 pytest
