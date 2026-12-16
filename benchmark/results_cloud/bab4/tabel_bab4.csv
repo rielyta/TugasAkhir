@@ -1,33 +1,33 @@
 ﻿Metrik;Usulan (admissionheight);Pembanding (admissionheight);Rasio pembanding/usulan (admissionheight);Usulan (admissionweight);Pembanding (admissionweight);Rasio pembanding/usulan (admissionweight)
-Total waktu proses (ms);831,7 ± 105,5;235.174 ± 6.163;282,8;804,1 ± 104,0;235.611 ± 7.976;293,0
-Total tanpa MAC (ms);650,3 ± 83,2;235.174 ± 6.163;361,6;627,7 ± 85,2;235.611 ± 7.976;375,4
-Enkripsi aditif (ms);125,5 ± 21,7;234.289 ± 6.164;1.866,6;118,1 ± 20,3;234.733 ± 7.967;1.987,2
-Agregasi aditif (ms);5,04 ± 0,37;406,6 ± 6,01;80,8;5,03 ± 0,36;405,5 ± 4,55;80,6
-Dekripsi menengah (ms);0,052 ± 0,014;15,9 ± 4,97;305,1;0,051 ± 0,014;15,7 ± 4,79;310,9
-Enkripsi ulang ElGamal (ms);385,2 ± 55,6;342,5 ± 22,7;0,89;382,8 ± 54,6;340,9 ± 22,8;0,89
-Pembagian ElGamal (ms);1,58 ± 0,085;1,59 ± 0,085;1,01;1,60 ± 0,16;1,59 ± 0,066;0,99
-Dekripsi akhir (ms);73,8 ± 12,4;62,5 ± 3,17;0,85;73,1 ± 12,6;62,1 ± 3,31;0,85
-Pembuatan tag MAC (ms);161,1 ± 26,8;-;-;155,8 ± 22,2;-;-
-Verifikasi MAC (ms);19,9 ± 8,24;-;-;20,2 ± 8,41;-;-
-Pembangkitan kunci TRC (ms);1,17 ± 0,89;189,2 ± 111,7;162,4;1,17 ± 0,89;189,2 ± 111,7;162,4
-Pembangkitan kunci Penerima (ms);66,3 ± 11,8;53,8 ± 5,53;0,81;66,3 ± 11,8;53,8 ± 5,53;0,81
-Throughput enkripsi (operasi/detik);41.424 ± 7.589;21,5 ± 0,58;0,00052;43.920 ± 7.570;21,5 ± 0,72;0,00049
-Ukuran ciphertext aditif (byte);3.920 ± 0,003;768,0 ± 0,004;0,20;3.920 ± 0,003;768,0 ± 0,004;0,20
+Total waktu proses (ms);984,8 ± 30,7;1.646.090 ± 258.236;1.671,5;969,1 ± 31,0;1.651.455 ± 230.058;1.704,1
+Total tanpa MAC (ms);770,3 ± 25,7;1.646.090 ± 258.236;2.136,9;759,9 ± 26,2;1.651.455 ± 230.058;2.173,4
+Enkripsi aditif (ms);138,4 ± 17,6;1.644.297 ± 258.044;11.881,8;134,7 ± 17,7;1.649.703 ± 229.935;12.250,6
+Agregasi aditif (ms);5,11 ± 0,18;410,2 ± 4,21;80,2;5,09 ± 0,20;409,8 ± 4,35;80,6
+Dekripsi menengah (ms);0,068 ± 0,024;690,3 ± 255,7;10.187,7;0,067 ± 0,016;661,9 ± 165,6;9.943,5
+Enkripsi ulang ElGamal (ms);465,0 ± 15,2;517,3 ± 165,5;1,11;465,1 ± 16,1;510,6 ± 145,5;1,10
+Pembagian ElGamal (ms);1,64 ± 0,099;1,62 ± 0,054;0,99;1,62 ± 0,047;1,62 ± 0,057;1,00
+Dekripsi akhir (ms);91,5 ± 5,59;99,8 ± 34,1;1,09;92,1 ± 6,24;96,6 ± 21,4;1,05
+Pembuatan tag MAC (ms);185,4 ± 12,2;-;-;179,7 ± 11,1;-;-
+Verifikasi MAC (ms);28,8 ± 4,40;-;-;29,2 ± 5,04;-;-
+Pembangkitan kunci TRC (ms);1,33 ± 1,05;1.263 ± 878,8;946,1;1,33 ± 1,05;1.263 ± 878,8;946,1
+Pembangkitan kunci Penerima (ms);79,4 ± 4,79;81,8 ± 14,1;1,03;79,4 ± 4,79;81,8 ± 14,1;1,03
+Throughput enkripsi (operasi/detik);37.022 ± 4.851;3,12 ± 0,40;0,00008;38.102 ± 5.296;3,11 ± 0,39;0,00008
+Ukuran ciphertext aditif (byte);3.920 ± 0,002;768,0 ± 0,004;0,20;3.920 ± 0,002;768,0 ± 0,003;0,20
 Ciphertext expansion aditif (kali);490,0 ± 0,000;96,0 ± 0,000;0,20;490,0 ± 0,000;96,0 ± 0,000;0,20
-Ciphertext expansion ElGamal (kali);96,0 ± 0;96,0 ± 0,013;1,00;96,0 ± 0;96,0 ± 0,028;1,00
+Ciphertext expansion ElGamal (kali);96,0 ± 0;96,0 ± 0,013;1,00;96,0 ± 0;96,0 ± 0;1,00
 Ciphertext expansion AES (kali);1,34 ± 0;1,34 ± 0;1,00;1,34 ± 0;1,34 ± 0;1,00
-Shannon entropy (bit);8,0000 ± 0,000002;7,9999 ± 0,000009;1,00;8,0000 ± 0,000002;7,9999 ± 0,000009;1,00
+Shannon entropy (bit);8,0000 ± 0,000002;7,9999 ± 0,000008;1,00;8,0000 ± 0,000002;7,9999 ± 0,000009;1,00
 MSE;0;0;-;0;0;-
-Penggunaan CPU Pengirim (%);98,6 ± 3,46;99,2 ± 0,12;1,01;98,4 ± 3,02;99,2 ± 0,17;1,01
-RAM Pengirim (MB);523,6 ± 288,0;208,1 ± 58,2;0,40;518,4 ± 285,1;209,1 ± 58,4;0,40
-Penggunaan CPU Cloud Server (%);101,9 ± 91,2;100,0 ± 0,88;0,98;115,6 ± 89,6;100,0 ± 0,95;0,86
-RAM Cloud Server (MB);172,0 ± 7,77;149,7 ± 0,70;0,87;176,1 ± 6,99;149,7 ± 0,70;0,85
-Penggunaan CPU TRC (%);98,5 ± 2,80;98,4 ± 3,32;1,00;98,1 ± 2,90;98,7 ± 2,77;1,01
-RAM TRC (MB);112,6 ± 7,28;123,9 ± 10,7;1,10;112,6 ± 7,30;124,0 ± 10,8;1,10
-Jaringan: kirim ciphertext Pengirim ke Cloud (ms);5.014 ± 2.460;2.882 ± 683,3;0,57;4.500 ± 1.911;3.059 ± 895,6;0,68
-Jaringan: TRC ambil agregat dari Cloud (ms);248,4 ± 84,3;255,4 ± 81,4;1,03;298,6 ± 123,6;259,7 ± 92,3;0,87
-Jaringan: TRC kirim ciphertext ElGamal ke Cloud (ms);83,5 ± 93,5;67,4 ± 16,9;0,81;88,6 ± 71,5;65,5 ± 5,08;0,74
-Jaringan: Penerima ambil hasil dari Cloud (ms);289,8 ± 185,2;243,3 ± 181,1;0,84;266,4 ± 161,3;257,5 ± 173,7;0,97
-Total waktu jaringan (ms);5.644 ± 2.423;3.448 ± 762,1;0,61;5.166 ± 1.909;3.642 ± 964,3;0,71
-Total end-to-end, proses dan jaringan (ms);6.476 ± 2.438;238.622 ± 6.171;36,8;5.970 ± 1.883;239.253 ± 7.945;40,1
-Ukuran pesan Pengirim ke Cloud (byte);26.976.130 ± 2,69;5.586.375 ± 0,48;0,21;26.976.130 ± 2,74;5.586.375 ± 0,39;0,21
+Penggunaan CPU Pengirim (%);98,9 ± 2,85;96,1 ± 5,24;0,97;97,7 ± 4,19;96,2 ± 3,14;0,98
+RAM Pengirim (MB);534,7 ± 287,4;97,4 ± 40,6;0,18;538,2 ± 287,8;96,9 ± 40,7;0,18
+Penggunaan CPU Cloud Server (%);103,6 ± 88,7;100,0 ± 0,84;0,97;110,8 ± 89,1;100,0 ± 0,80;0,90
+RAM Cloud Server (MB);186,5 ± 15,0;93,6 ± 4,27;0,50;234,6 ± 4,58;95,0 ± 1,72;0,40
+Penggunaan CPU TRC (%);98,3 ± 3,40;96,1 ± 3,29;0,98;97,8 ± 3,45;96,2 ± 3,41;0,98
+RAM TRC (MB);112,9 ± 11,6;53,3 ± 30,8;0,47;112,9 ± 11,7;51,9 ± 30,5;0,46
+Jaringan: kirim ciphertext Pengirim ke Cloud (ms);6.219 ± 2.322;3.096 ± 1.757;0,50;5.989 ± 1.415;3.073 ± 1.751;0,51
+Jaringan: TRC ambil agregat dari Cloud (ms);293,4 ± 82,7;265,1 ± 86,1;0,90;287,1 ± 102,0;250,5 ± 42,2;0,87
+Jaringan: TRC kirim ciphertext ElGamal ke Cloud (ms);85,6 ± 54,1;75,1 ± 36,4;0,88;82,1 ± 52,1;90,8 ± 220,5;1,11
+Jaringan: Penerima ambil hasil dari Cloud (ms);245,2 ± 153,2;276,2 ± 201,7;1,13;246,4 ± 109,6;281,3 ± 172,0;1,14
+Total waktu jaringan (ms);6.856 ± 2.390;3.713 ± 1.828;0,54;6.618 ± 1.436;3.695 ± 1.777;0,56
+Total end-to-end, proses dan jaringan (ms);7.841 ± 2.390;1.649.803 ± 259.026;210,4;7.587 ± 1.437;1.655.151 ± 230.313;218,2
+Ukuran pesan Pengirim ke Cloud (byte);26.976.131 ± 1,99;5.586.375 ± 0,46;0,21;26.976.131 ± 2,32;5.586.375 ± 0,46;0,21
