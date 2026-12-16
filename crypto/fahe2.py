@@ -22,7 +22,7 @@ def keygen(lam: int = LAMBDA, mmax: int = MMAX, alpha: int = ALPHA,
            p: int | None = None, pos: int | None = None) -> FAHE2Key:
     rho = lam + alpha + mmax #panjang M
     eta = rho + alpha #panjang kunci p
-    gamma = round((rho / math.log2(rho)) * (eta - rho) ** 2) #panjang ciphertext
+    gamma = math.ceil((rho / math.log2(rho)) * (eta - rho) ** 2) 
 
     if p is None:
         p = randprime(2 ** (eta - 1), 2 ** eta)
