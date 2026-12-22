@@ -48,7 +48,7 @@ class TRC:
                              timings: dict | None = None) -> Translated:
         """
         'expected_record_ids' adalah daftar data yang SEHARUSNYA dijumlahkan
-        (program P = (f+, l_1, ..., l_n)), bukan daftar yang diklaim cloud.
+        (program P = (f+, l_1, ..., l_n)), bukan daftar yang dilaporkan cloud.
         """
         if self._elgamal_pub is None:
             raise RuntimeError("Kunci publik ElGamal dari Penerima belum diterima")

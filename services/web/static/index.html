@@ -377,7 +377,7 @@ async function agregasi(t, manipulasi) {
     $("c-agregat").innerHTML = (d.manipulasi ? '<p><span class="label-tolak">MANIPULASI HASIL</span> 10% data sengaja tidak dijumlahkan</p>' : "") +
       `<div class="kv"><div>Kolom</div><div>${d.kolom}</div><div>c_add</div><div class="mono">${d.c_add}</div>` +
       `<div>c_jml</div><div class="mono">${d.c_jml}</div><div>Tag agregat</div><div class="mono">${tag(d.tag_add)}</div>` +
-      `<div>Label diklaim</div><div>${fmt(d.jumlah_label, 0)}</div><div>Waktu</div><div>${fmt(d.waktu_ms, 3)} ms</div>` +
+      `<div>Label dilaporkan</div><div>${fmt(d.jumlah_label, 0)}</div><div>Waktu</div><div>${fmt(d.waktu_ms, 3)} ms</div>` +
       `<div>Status</div><div>siap diambil TRC</div></div>`;
     tandai("c-agregasi");
   });
@@ -421,7 +421,7 @@ async function ambilAgregat(t) {
   await sibuk(t, async () => {
     const d = await api("/api/trc/agregat?column=" + $("t-kolom").value);
     $("t-agregat").innerHTML = `<div class="kv"><div>c_add</div><div class="mono">${d.c_add}</div><div>c_jml</div><div class="mono">${d.c_jml}</div>` +
-      `<div>Tag agregat</div><div class="mono">${tag(d.tag_add)}</div><div>Label diklaim</div><div>${fmt(d.jumlah_label, 0)}</div></div>`;
+      `<div>Tag agregat</div><div class="mono">${tag(d.tag_add)}</div><div>Label dilaporkan</div><div>${fmt(d.jumlah_label, 0)}</div></div>`;
   });
 }
 async function verifikasi(t) {

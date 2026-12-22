@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass, field
 
 
@@ -32,7 +31,7 @@ class Aggregate:
     tag_add: int            # Eval atas tag nilai
     c_jml: int              # d1 + ... + dn
     tag_jml: int            # Eval atas tag penanda
-    record_ids: list[str]   # label data yang diklaim cloud sudah dijumlahkan
+    record_ids: list[str]   # label data yang dilaporkan cloud sudah dijumlahkan
 
 
 @dataclass
