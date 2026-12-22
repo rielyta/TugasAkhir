@@ -56,9 +56,9 @@ async def additive_aggregation(request: Request):
     """
     Langkah 6: Additive Aggregation dan Eval. Hasilnya disimpan untuk diambil TRC.
 
-    Jika "curang" bernilai true (hanya untuk demonstrasi), Cloud Server berperilaku
-    tidak jujur: 10% data terakhir (minimal satu) tidak ikut dijumlahkan, tetapi daftar
-    label tetap diklaim lengkap. Pada skema usulan, TRC akan menolak hasil ini saat verifikasi MAC.
+    Jika "manipulasi" bernilai true (hanya untuk demonstrasi), Cloud Server mensimulasikan
+    manipulasi hasil: 10% data terakhir (minimal satu) tidak ikut dijumlahkan, tetapi daftar
+    label tetap dilaporkan lengkap. Pada skema usulan, TRC akan menolak hasil ini saat verifikasi MAC.
     """
     d = json.loads(await request.body())
     t0 = time.perf_counter_ns()
@@ -68,19 +68,19 @@ async def additive_aggregation(request: Request):
     if key not in cloud._batches:
         raise HTTPException(404, "Ciphertext untuk kolom ini belum diterima dari Pengirim")
     timings: dict = {}
-    curang = bool(d.get("curang"))
+    manipulasi = bool(d.get("manipulasi"))
     full = cloud._batches[key]
-    if curang:
+    if manipulasi:
         cloud._batches[key] = replace(full, records=full.records[:-max(1, len(full.records) // 10)])
     try:
         with metrics.ResourceMonitor() as res:
             agg = cloud.additive_aggregation(d["dataset_id"], d["column"], timings=timings)
     finally:
         cloud._batches[key] = full
-    if curang:
+    if manipulasi:
         agg = replace(agg, record_ids=[r.record_id for r in full.records])
     s["agg"][d["column"]] = agg
-    return {"ok": True, "curang": curang, "timings": timings, "resource": res.result,
+    return {"ok": True, "manipulasi": manipulasi, "timings": timings, "resource": res.result,
             "waktu_layanan_ms": cm.elapsed_ms(t0)}
 
 

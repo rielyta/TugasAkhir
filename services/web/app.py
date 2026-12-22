@@ -241,9 +241,9 @@ async def cloud_aggregate(request: Request):
     ds = need_session()
     d = await request.json()
     r = call("cloud", "POST", "/agregasi", {"dataset_id": ds, "column": d["column"],
-                                            "curang": bool(d.get("curang"))})
+                                            "manipulasi": bool(d.get("manipulasi"))})
     agg = trc_aggregate(d["column"])
-    return {"ok": True, "curang": r["curang"], "waktu_ms": sum(r["timings"].values()), **agg}
+    return {"ok": True, "manipulasi": r["manipulasi"], "waktu_ms": sum(r["timings"].values()), **agg}
 
 
 @app.post("/api/cloud/pembagian")

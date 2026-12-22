@@ -59,7 +59,7 @@ def test_cloud_hanya_menjumlahkan_sebagian():
     records = sample_records()
     _, trc, _, cloud, ids = build(records)
     batch = cloud.stored_batch("uji-1", "admissionheight")
-    batch.records = batch.records[: len(batch.records) // 2]          # cloud curang
+    batch.records = batch.records[: len(batch.records) // 2]          # cloud memanipulasi hasil
     agg = cloud.additive_aggregation("uji-1", "admissionheight")
     with pytest.raises(VerificationError):
         trc.verify_and_translate(agg, ids)

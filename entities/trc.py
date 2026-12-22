@@ -1,11 +1,10 @@
-
 from crypto import elgamal, fahe2, mac
 from entities.messages import Aggregate, Translated, flag_label, value_label
 from entities.timing import stage
 
 
 class VerificationError(Exception):
-    """Tag tidak cocok: cloud salah hitung atau curang."""
+    """Tag tidak cocok: cloud salah menghitung atau memanipulasi hasil."""
 
 
 class EmptyDataError(Exception):

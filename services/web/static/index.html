@@ -145,9 +145,9 @@
     <div class="baris" style="margin-bottom:14px">
       <div><label>Kolom klinis</label><select id="c-kolom" class="kolom"></select></div>
       <button class="aksi" onclick="agregasi(this, false)">Additive Aggregation</button>
-      <button class="aksi bahaya" onclick="agregasi(this, true)">Simulasi Cloud Curang</button>
+      <button class="aksi bahaya" onclick="agregasi(this, true)">Simulasi Manipulasi Hasil</button>
     </div>
-    <p class="catatan" style="margin-top:-8px;margin-bottom:14px">Simulasi Cloud Curang: 10% data terakhir tidak ikut dijumlahkan, tetapi Cloud Server tetap mengaku semua data sudah dijumlahkan.</p>
+    <p class="catatan" style="margin-top:-8px;margin-bottom:14px">Simulasi Manipulasi Hasil: 10% data terakhir tidak ikut dijumlahkan, tetapi Cloud Server tetap melaporkan bahwa seluruh data telah dijumlahkan.</p>
     <div class="grid">
       <div class="kotak">
         <h3>Hasil Additive Aggregation</h3>
@@ -371,10 +371,10 @@ async function muatCloud() {
       v.contoh.map(c => `<tr><td class="mono">${c.label}</td><td class="mono">${c.ciphertext}</td><td class="mono">${tag(c.tag)}</td></tr>`).join("") + "</table>").join("");
   } catch (e) {}
 }
-async function agregasi(t, curang) {
+async function agregasi(t, manipulasi) {
   await sibuk(t, async () => {
-    const d = await api("/api/cloud/agregasi", {column: $("c-kolom").value, curang});
-    $("c-agregat").innerHTML = (d.curang ? '<p><span class="label-tolak">MODE CURANG</span> 10% data sengaja tidak dijumlahkan</p>' : "") +
+    const d = await api("/api/cloud/agregasi", {column: $("c-kolom").value, manipulasi});
+    $("c-agregat").innerHTML = (d.manipulasi ? '<p><span class="label-tolak">MANIPULASI HASIL</span> 10% data sengaja tidak dijumlahkan</p>' : "") +
       `<div class="kv"><div>Kolom</div><div>${d.kolom}</div><div>c_add</div><div class="mono">${d.c_add}</div>` +
       `<div>c_jml</div><div class="mono">${d.c_jml}</div><div>Tag agregat</div><div class="mono">${tag(d.tag_add)}</div>` +
       `<div>Label diklaim</div><div>${fmt(d.jumlah_label, 0)}</div><div>Waktu</div><div>${fmt(d.waktu_ms, 3)} ms</div>` +
